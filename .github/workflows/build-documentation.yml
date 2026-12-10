@@ -12,6 +12,8 @@ concurrency:
 jobs:
   Build-Documentation:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # The Deploy step pushes the generated site to gh-pages.
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -27,6 +29,14 @@ jobs:
         uses: mattnotmitt/doxygen-action@v1.9
         with:
           doxyfile-path: 'doxygen-public.conf'
+
+      # website/CNAME holds the custom domain of the upstream site (libdragon.dev),
+      # which only DragonMinded/libdragon can serve. Publishing it from a fork
+      # makes GitHub Pages reject the fork's site, so forks drop it and are
+      # served at their default <owner>.github.io/<repo> address instead.
+      - name: Remove upstream custom domain on forks
+        if: ${{ github.repository != 'DragonMinded/libdragon' }}
+        run: rm -f website/CNAME
 
       - name: Deploy
         uses: peaceiris/actions-gh-pages@v4
